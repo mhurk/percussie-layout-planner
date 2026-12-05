@@ -1,5 +1,9 @@
 # Percussie Layout Planner
 
+![Website](https://img.shields.io/website?url=https%3A%2F%2Fmhurk.github.io%2Fpercussie-layout-planner%2F)
+![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+
 A drag-and-drop web app for planning the physical layout of a percussion ensemble (samba/bateria style: shakers, snares, repi, tamborim, timba, dans, aanzwaaier, and sectioned players 1a/2a/3a).
 
 **Live app:** https://mhurk.github.io/percussie-layout-planner/
@@ -28,3 +32,7 @@ then visit `http://localhost:8791`.
 ## Deploying
 
 Static files only — push to any static host. This repo deploys via GitHub Pages from the `main` branch root.
+
+## License
+
+[MIT](LICENSE)
