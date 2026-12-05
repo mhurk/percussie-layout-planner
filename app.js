@@ -5,8 +5,10 @@ const INSTRUMENTS = [
   { type: "3a", label: "3a", color: "#4363d8" },
   { type: "snare", label: "Snare", color: "#f58231" },
   { type: "repi", label: "Repi", color: "#911eb4" },
+  { type: "repi-calls", label: "Repi Calls", color: "#911eb4" },
   { type: "tamborim", label: "Tamborim", color: "#0e9aa7" },
   { type: "shaker", label: "Shaker", color: "#c724b1" },
+  { type: "agogo", label: "Agogo", color: "#d4a017" },
   { type: "timba", label: "Timba", color: "#6a9e08" },
   { type: "dans", label: "Dans", color: "#008080" },
   { type: "aanzwaaier", label: "Aanzwaaier", color: "#9a6324" },
@@ -31,7 +33,7 @@ const importInput = document.getElementById("import-input");
 const clearBtn = document.getElementById("clear-btn");
 const titleInput = document.getElementById("layout-title");
 
-let tiles = []; // { uid, type, x, y } x/y are % of board size
+let tiles = []; // { uid, type, x, y, name } x/y are % of board size; name is the musician's name
 let uidCounter = 0;
 const nextUid = () => `t${++uidCounter}`;
 
@@ -95,6 +97,22 @@ function renderBoard() {
     labelEl.className = "tile-label";
     labelEl.textContent = tileLabelFor(tile.uid, tile.type);
     content.appendChild(labelEl);
+
+    const nameInput = document.createElement("input");
+    nameInput.className = "tile-name-input";
+    nameInput.type = "text";
+    nameInput.placeholder = "Name";
+    nameInput.value = tile.name || "";
+    nameInput.setAttribute("aria-label", "Musician name");
+    // Stop propagation so typing/clicking into the field doesn't start a tile drag.
+    nameInput.addEventListener("pointerdown", (e) => e.stopPropagation());
+    nameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") nameInput.blur();
+    });
+    nameInput.addEventListener("input", () => {
+      tile.name = nameInput.value;
+    });
+    content.appendChild(nameInput);
     el.appendChild(content);
 
     const removeBtn = document.createElement("button");
@@ -151,7 +169,7 @@ function startPaletteDrag(e, type) {
     board.classList.remove("drag-over");
     if (isOverBoard(ev.clientX, ev.clientY)) {
       const { x, y } = boardPercentFromClient(ev.clientX, ev.clientY);
-      tiles.push({ uid: nextUid(), type, x, y });
+      tiles.push({ uid: nextUid(), type, x, y, name: "" });
       renderBoard();
     }
   }
@@ -321,7 +339,9 @@ function exportPNG() {
   }
 
   const tileSizePx = TILE_SIZE * scale;
-  const lineHeight = 13 * scale;
+  const typeLineHeight = 11 * scale;
+  const nameLineHeight = 14 * scale;
+  const maxTextWidth = tileSizePx - 10 * scale;
   for (const tile of tiles) {
     const instrument = instrumentsByType[tile.type];
     const cx = ((tile.x / 100) * rect.width - minX) * scale;
@@ -331,14 +351,36 @@ function exportPNG() {
     ctx.fillStyle = instrument.color;
     ctx.fill();
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `600 ${12 * scale}px system-ui, -apple-system, "Segoe UI", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    const label = tileLabelFor(tile.uid, tile.type);
-    const lines = wrapText(ctx, label, tileSizePx - 10 * scale);
-    const startY = cy - ((lines.length - 1) * lineHeight) / 2;
-    lines.forEach((line, i) => ctx.fillText(line, cx, startY + i * lineHeight));
+
+    const typeLabel = tileLabelFor(tile.uid, tile.type);
+    const name = (tile.name || "").trim();
+
+    ctx.font = `600 ${10 * scale}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    const typeLines = wrapText(ctx, typeLabel, maxTextWidth);
+
+    ctx.font = `700 ${12 * scale}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    const nameLines = name ? wrapText(ctx, name, maxTextWidth) : [];
+
+    const totalHeight = typeLines.length * typeLineHeight + nameLines.length * nameLineHeight;
+    let lineY = cy - totalHeight / 2;
+
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.font = `600 ${10 * scale}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    typeLines.forEach((line) => {
+      lineY += typeLineHeight / 2;
+      ctx.fillText(line, cx, lineY);
+      lineY += typeLineHeight / 2;
+    });
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `700 ${12 * scale}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    nameLines.forEach((line) => {
+      lineY += nameLineHeight / 2;
+      ctx.fillText(line, cx, lineY);
+      lineY += nameLineHeight / 2;
+    });
   }
 
   canvas.toBlob((blob) => {
@@ -355,7 +397,7 @@ function exportLayout() {
   const data = {
     version: 1,
     title: titleInput.value.trim(),
-    tiles: tiles.map(({ uid, type, x, y }) => ({ uid, type, x, y })),
+    tiles: tiles.map(({ uid, type, x, y, name }) => ({ uid, type, x, y, name: name || "" })),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -373,7 +415,13 @@ function importLayout(file) {
       const data = JSON.parse(reader.result);
       if (!Array.isArray(data.tiles)) throw new Error("Invalid file: missing tiles array");
       const valid = data.tiles.filter((t) => instrumentsByType[t.type] && Number.isFinite(t.x) && Number.isFinite(t.y));
-      tiles = valid.map((t) => ({ uid: nextUid(), type: t.type, x: clampPercent(t.x), y: clampPercent(t.y) }));
+      tiles = valid.map((t) => ({
+        uid: nextUid(),
+        type: t.type,
+        x: clampPercent(t.x),
+        y: clampPercent(t.y),
+        name: typeof t.name === "string" ? t.name : "",
+      }));
       titleInput.value = typeof data.title === "string" ? data.title : "";
       renderBoard();
     } catch (err) {
