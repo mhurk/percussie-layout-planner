@@ -1,5 +1,5 @@
 // Bump this whenever any cached file changes, so clients pick up the update.
-const CACHE_NAME = "percussie-v3";
+const CACHE_NAME = "percussie-v4";
 
 const APP_SHELL = [
   "./",

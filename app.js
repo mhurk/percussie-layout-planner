@@ -8,6 +8,7 @@ const INSTRUMENTS = [
   { type: "repi-calls", label: "Repi Calls", color: "#911eb4" },
   { type: "tamborim", label: "Tamborim", color: "#0e9aa7" },
   { type: "shaker", label: "Shaker", color: "#c724b1" },
+  { type: "ganza", label: "Ganza", color: "#e157ce" },
   { type: "agogo", label: "Agogo", color: "#d4a017" },
   { type: "timba", label: "Timba", color: "#6a9e08" },
   { type: "dans", label: "Dans", color: "#008080" },
